@@ -1,5 +1,7 @@
 import streamlit as st
-import html, os, urllib.request, json
+import html, os
+
+import providers
 
 st.set_page_config(page_title="Safari AI — Usafiri Kenya", page_icon="🚌", layout="centered")
 st.markdown("""<style>
@@ -16,24 +18,23 @@ def _secret(name):
         v = None
     return v or os.environ.get(name, "")
 
-API_KEY = _secret("GOOGLE_API_KEY") or _secret("GEMINI_API_KEY")
-MODEL = _secret("GEMINI_MODEL") or "gemini-3.5-flash-lite"  # the 1.5 Flash model this app used was retired by Google
 SYSTEM = "Wewe ni mshauri wa usafiri Kenya. Jibu kwa Kiswahili. Toa: njia za usafiri, bei za makadirio, muda wa safari, vidokezo vya usalama."
 
+try:
+    PROVIDERS = providers.providers_from_config(_secret)
+    CONFIG_ERROR = ""
+except ValueError as e:  # unsafe MODEL_BASE_URL: keep Gemini, show why the second provider is off
+    PROVIDERS = providers.providers_from_config(lambda k: "" if k.startswith("MODEL_") else _secret(k))
+    CONFIG_ERROR = str(e)
+
 def ask(q):
-    if not API_KEY: return "❌ API key not configured."
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-    body = {"contents":[{"role":"user","parts":[{"text":q}]}],
-            "systemInstruction":{"parts":[{"text":SYSTEM}]},
-            "generationConfig":{"temperature":0.3,"maxOutputTokens":700}}
-    try:
-        req = urllib.request.Request(url,data=json.dumps(body).encode(),headers={"Content-Type":"application/json","x-goog-api-key":API_KEY},method="POST")
-        with urllib.request.urlopen(req,timeout=30) as r:
-            return html.escape(json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"])
-    except Exception as e: return html.escape(f"❌ {e}")
+    text, _source = providers.ask(SYSTEM, q, PROVIDERS)
+    return html.escape(text)
 
 st.markdown("# 🚌 Safari AI")
 st.markdown("**Msaada wa Usafiri Kenya**")
+if CONFIG_ERROR:
+    st.warning(f"Mtoa huduma wa pili amezimwa: {CONFIG_ERROR}")
 tab1,tab2,tab3,tab4 = st.tabs(["🗺️ Njia ya Safari","🚂 SGR","🚗 NTSA","⛽ Bei za Mafuta"])
 
 with tab1:
