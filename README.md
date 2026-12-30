@@ -1,6 +1,7 @@
 # 🚌 Safari AI — Kenya Transport & Logistics in Swahili
 Matatu routes, SGR booking, NTSA services, and road safety — all in Swahili.
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://safariAI.streamlit.app)
+
+*Not deployed yet. Run it yourself: `pip install -r requirements.txt && streamlit run app.py`*
 ## Features
 - 🗺️ Route planning (matatu, bus, SGR, ferry)
 - 🚂 SGR tickets and schedules
